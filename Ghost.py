@@ -12,17 +12,12 @@ import numpy as np
 import pandas as pd
 import random
 
-from GenerArbol import Generador
-
-class Jugada:
-    def __init__(self,pos,padre,deep):
-        self.pos = pos # valores de la jugada 
-        self.padre = padre
-        self.deep = deep 
+from Jugada import  mejor_path
 
 class Ghost:
     def __init__(self,mapa, mc, x_mc, y_mc, xini, yini, dir, tipo):
         #Matriz de control que almacena los IDs de las intersecciones
+        self.ultima_pos_cruce = None
         self.MC = mc
         #Vectores que almacenan las coordenadas 
         self.XPxToMC = x_mc
@@ -93,13 +88,32 @@ class Ghost:
         if self.tipo == 1: #fantasma inteligente
             self.path_n += 1
         
-    def path_ia(self,pacmanXY):
-        # bloque para implementar la IA en los fantasmas
+    def path_ia(self, pacmanXY):
         pacmanx, _, pacmany = pacmanXY
 
-        print(f"Posion del pacman en {pacmanx} , {pacmany}")
-        print(f"Posion del fantasma en {self.position[0]} , {self.position[2]}")
-        self.interseccion_random()            
+        self.positionMC[0] = self.XPxToMC[self.position[0] - 20]
+        self.positionMC[1] = self.YPxToMC[self.position[2] - 20]
+        celId = self.MC[self.positionMC[1]][self.positionMC[0]]
+
+        pos_actual = (self.position[0], self.position[2])
+
+        if celId != 0:
+            if self.ultima_pos_cruce != pos_actual:  # ← cruce diferente al anterior
+                self.ultima_pos_cruce = pos_actual
+                mejor_dir = mejor_path(celId, pacmanXY, self.position, self.MC, self.XPxToMC, self.YPxToMC)
+                self.direction = mejor_dir
+                if self.direction == 0:
+                    self.position[2] -= 1
+                elif self.direction == 1:
+                    self.position[0] += 1
+                elif self.direction == 2:
+                    self.position[2] += 1
+                elif self.direction == 3:
+                    self.position[0] -= 1
+        else:
+            self.sigue_adelante()
+        #print(f"Posion del pacman en {pacmanx} , {pacmany}")
+        #print(f"Posion del fantasma en {self.position[0]} , {self.position[2]}")          
         
     def interseccion_random(self):
         #se determina en que tipo de celda esta el fantasma
@@ -110,27 +124,27 @@ class Ghost:
         if celId == 0:
             self.option = [self.direction]
         elif celId == 10: #options = [1, 2]
-            self.option = self.options[0]
+            self.option = self.options[0][:]
         elif celId == 11: #options = [2, 3]
-            self.option = self.options[1]
+            self.option = self.options[1][:]
         elif celId == 12: #options = [0, 1]
-            self.option = self.options[2]
+            self.option = self.options[2][:]
         elif celId == 13: #options = [0, 3]
-            self.option = self.options[3]
+            self.option = self.options[3][:]
         elif celId == 21: #options = [1, 2, 3]
-            self.option = self.options[4]
+            self.option = self.options[4][:]
         elif celId == 22: #options = [0, 2, 3]
-            self.option = self.options[5]
+            self.option = self.options[5][:]
         elif celId == 23: #options = [0, 1, 3]
-            self.option = self.options[6]
+            self.option = self.options[6][:]
         elif celId == 24: #options = [0, 1, 2]
-            self.option = self.options[7]
+            self.option = self.options[7][:]
         elif celId == 25: #options = [0, 1, 2, 3]
-            self.option = self.options[8]
+            self.option = self.options[8][:]
         elif celId == 26: #options = [1]
-            self.option = self.options[9]
+            self.option = self.options[9][:]
         elif celId == 27: #options = [3]
-            self.option = self.options[10]
+            self.option = self.options[10][:]
         
         #se calcula la direccion inversa a la actual
         if self.direction == 0:
