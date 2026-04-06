@@ -9,4 +9,4 @@ def h4(pacmanXY,ghostposition):
     d = ((abs(ghosty-pacmany))**p+(abs(ghostx-pacmanx))**p)**(1/p)
 
 
-    return d 
+    return d / 412.359

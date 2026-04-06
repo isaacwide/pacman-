@@ -7,4 +7,4 @@ def h1(pacmanXY,ghostposition):
 
     d = abs(ghosty-pacmany)+abs(ghostx-pacmanx)
 
-    return d 
+    return d / 718

@@ -12,7 +12,7 @@ import numpy as np
 import pandas as pd
 import random
 
-from Jugada import  mejor_path
+from  Algoritmos.Jugada import  mejor_path
 
 class Ghost:
     def __init__(self,mapa, mc, x_mc, y_mc, xini, yini, dir, tipo):
@@ -95,13 +95,16 @@ class Ghost:
         self.positionMC[1] = self.YPxToMC[self.position[2] - 20]
         celId = self.MC[self.positionMC[1]][self.positionMC[0]]
 
-        pos_actual = (self.position[0], self.position[2])
-
+        distancia_actual = math.sqrt((self.position[0] - pacmanx)**2 + (self.position[2] - pacmany)**2)
+        if distancia_actual < 5:
+            print("¡PAC-MAN ATRAPADO!")
+            return
+        
         if celId != 0:
-            if self.ultima_pos_cruce != pos_actual:  # ← cruce diferente al anterior
-                self.ultima_pos_cruce = pos_actual
-                mejor_dir = mejor_path(celId, pacmanXY, self.position, self.MC, self.XPxToMC, self.YPxToMC)
+                
+                mejor_dir = mejor_path(celId, pacmanXY, self.position, self.MC, self.XPxToMC, self.YPxToMC,self.direction)
                 self.direction = mejor_dir
+
                 if self.direction == 0:
                     self.position[2] -= 1
                 elif self.direction == 1:
@@ -110,11 +113,26 @@ class Ghost:
                     self.position[2] += 1
                 elif self.direction == 3:
                     self.position[0] -= 1
-        else:
+                
+        else: 
             self.sigue_adelante()
-        #print(f"Posion del pacman en {pacmanx} , {pacmany}")
-        #print(f"Posion del fantasma en {self.position[0]} , {self.position[2]}")          
-        
+        print(f"Posion del pacman en {pacmanx} , {pacmany}")
+        print(f"Posion del fantasma en {self.position[0]} , {self.position[2]}")   
+
+    def busquedaAlea(self,pacmanXY):
+        pacmanx, _, pacmany = pacmanXY
+
+        self.positionMC[0] = self.XPxToMC[self.position[0] - 20]
+        self.positionMC[1] = self.YPxToMC[self.position[2] - 20]
+        celId = self.MC[self.positionMC[1]][self.positionMC[0]]
+
+        distancia_actual = math.sqrt((self.position[0] - pacmanx)**2 + (self.position[2] - pacmany)**2)
+        if distancia_actual < 5:
+            print("¡PAC-MAN ATRAPADO!")
+            return
+
+        self.interseccion_random()
+
     def interseccion_random(self):
         #se determina en que tipo de celda esta el fantasma
         self.positionMC[0] = self.XPxToMC[self.position[0] - 20]

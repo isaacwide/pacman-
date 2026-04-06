@@ -7,4 +7,4 @@ def h2(pacmanXY,ghostposition):
 
     d = math.sqrt((abs(ghosty-pacmany))**2+(abs(ghostx-pacmanx))**2)
 
-    return d 
+    return d /525.132

@@ -14,15 +14,16 @@ import pandas as pd
 # Se carga el archivo de la clase Cubo
 import sys
 sys.path.append('..')
-from Pacman import Pacman
-from Ghost import Ghost
+from Class.Pacman import Pacman
+from Class.Ghost import Ghost
 
+from Algoritmos.Jugada2 import mejor_path 
 
 screen_width = 900
 screen_height = 800
 #vc para el obser.
 FOVY=60.0
-ZNEAR=3
+ZNEAR=0.3
 ZFAR=900.0
 #Variables para definir la posicion del observador
 #gluLookAt(EYE_X,EYE_Y,EYE_Z,CENTER_X,CENTER_Y,CENTER_Z,UP_X,UP_Y,UP_Z)
@@ -53,16 +54,18 @@ radius = 300
 textures = []
 #Nombre de los archivos a usar
 BASE_PATH = os.path.abspath(os.path.dirname(__file__))
-file_1 = os.path.join(BASE_PATH, 'mapa.bmp')
-img_pacman = os.path.join(BASE_PATH, 'pacman.bmp')
-img_ghost1 = os.path.join(BASE_PATH, 'fantasma1.bmp')
-img_ghost2 = os.path.join(BASE_PATH, 'fantasma2.bmp')
-img_ghost3 = os.path.join(BASE_PATH, 'fantasma3.bmp')
-img_ghost4 = os.path.join(BASE_PATH, 'fantasma4.bmp')
+ASSET_PATH = os.path.join(BASE_PATH, 'asset')
+file_1 = os.path.join(ASSET_PATH, 'mapa.bmp')
 
+img_pacman = os.path.join(ASSET_PATH, 'pacman.bmp')
+img_ghost1 = os.path.join(ASSET_PATH, 'fantasma1.bmp')
+img_ghost2 = os.path.join(ASSET_PATH, 'fantasma2.bmp')
+img_ghost3 = os.path.join(ASSET_PATH, 'fantasma3.bmp')
+img_ghost4 = os.path.join(ASSET_PATH, 'fantasma4.bmp')
 
-file_csv = os.path.join(BASE_PATH, 'mapa.csv')
-matrix = np.array(pd.io.parsers.read_csv(file_csv, header=None)).astype("int")
+FOLDER_CSV = os.path.join(BASE_PATH, 'csvs')
+path_to_mapa = os.path.join(FOLDER_CSV, 'mapa.csv')
+matrix = np.array(pd.read_csv(path_to_mapa, header=None)).astype("int")
 zmatrix = len(matrix)
 xmatrix = len(matrix[0])
 
@@ -122,10 +125,12 @@ grid = []
 pc = Pacman(matrix, MC, XPxToMC, YPxToMC)
 #fantasmas
 ghosts = []
-ghosts.append(Ghost(matrix, MC, XPxToMC, YPxToMC, 378, 380, 2, 0))
-ghosts.append(Ghost(matrix, MC, XPxToMC, YPxToMC, 378, 20, 0, 0))
-ghosts.append(Ghost(matrix, MC, XPxToMC, YPxToMC, 20, 380, 3, 1))#fantasma pinky
-ghosts.append(Ghost(matrix, MC, XPxToMC, YPxToMC, 20, 380, 3, 0))
+ghosts.append(Ghost(matrix, MC, XPxToMC, YPxToMC, 20, 380, 3, 0))# fantasma lelo 
+ghosts.append(Ghost(matrix, MC, XPxToMC, YPxToMC, 20, 380, 3, 1))#fantasma pinky ia normal 
+ghosts.append(Ghost(matrix, MC, XPxToMC, YPxToMC, 378, 20, 0, 2)) # 3
+ghosts.append(Ghost(matrix, MC, XPxToMC, YPxToMC, 378, 380, 2, 3)) # 1 
+
+
 
 
 pygame.init()
@@ -187,13 +192,16 @@ def Init():
     #textures[1]: pacman
     Texturas(img_pacman)
     #textures[2]: fantasma1
-    Texturas(img_ghost1)
+    Texturas(img_ghost4) # fantasma menso 
+    Texturas(img_ghost3) #fantasma inteligente 
+
+    Texturas(img_ghost1) # agente 1 
     #textures[3]: fantasma2
-    Texturas(img_ghost2)
+    Texturas(img_ghost2) #agente 2 
     #textures[4]: fantasma3
-    Texturas(img_ghost3)
+    
     #textures[5]: fantasma4
-    Texturas(img_ghost4)
+    
 
     #se pasan las texturas a los objetos
     pc.loadTextures(textures,1)
@@ -236,9 +244,67 @@ def display():
     Axis()
     PlanoTexturizado()
     pc.draw()
-    for g in ghosts:
-        g.draw()
-        g.update2(pc.position)
+
+def update_manada(pacmanXY):
+    g1 = ghosts[2]  
+    g2 = ghosts[3]  
+    
+   
+    def verificar_captura(fantasma, pacman_pos):
+        dist = math.sqrt((fantasma.position[0] - pacman_pos[0])**2 + (fantasma.position[2] - pacman_pos[2])**2)
+        if dist < 15: 
+            print(f"¡PAC-MAN ATRAPADO por el fantasma !")
+            return True
+        return False
+
+    # Verificamos antes de mover por si ya están encima
+    if verificar_captura(g1, pacmanXY) or verificar_captura(g2, pacmanXY):
+        print("¡PAC-MAN ATRAPADO!")
+        return
+
+    
+    en_cruce1 = (g1.YPxToMC[g1.position[2]-20] != -1 and g1.XPxToMC[g1.position[0]-20] != -1)
+    en_cruce2 = (g2.YPxToMC[g2.position[2]-20] != -1 and g2.XPxToMC[g2.position[0]-20] != -1)
+    
+    if en_cruce1 and en_cruce2:
+
+        mc_x1 = g1.XPxToMC[g1.position[0]-20]
+        mc_z1 = g1.YPxToMC[g1.position[2]-20]
+        celId1 = g1.MC[mc_z1][mc_x1]
+
+        mc_x2 = g2.XPxToMC[g2.position[0]-20]
+        mc_z2 = g2.YPxToMC[g2.position[2]-20]
+        celId2 = g2.MC[mc_z2][mc_x2]
+
+        dir1, dir2 = mejor_path(
+
+            celId1, celId2, pacmanXY,
+            g1.position, g2.position,
+            g1.direction, g2.direction,
+            g1.MC, g1.XPxToMC, g1.YPxToMC
+
+        )
+        
+        g1.direction = dir1
+        g2.direction = dir2
+        
+        for g, d in [(g1, dir1), (g2, dir2)]:
+            if d == 0: 
+                g.position[2] -= 1
+            elif d == 1:
+                g.position[0] += 1
+            elif d == 2: 
+                g.position[2] += 1
+            elif d == 3: 
+                g.position[0] -= 1
+    else:
+        if not en_cruce1: 
+            g1.sigue_adelante()
+        if not en_cruce2: 
+            g2.sigue_adelante()
+
+    verificar_captura(g1, pacmanXY)
+    verificar_captura(g2, pacmanXY)
     
 done = False
 Init()
@@ -279,9 +345,19 @@ while not done:
         pc.update(-1)
 
     display()
+
+    update_manada(pc.position)
+    ghosts[0].update2(pc.position) # Blinky el especial 
+    ghosts[1].update2(pc.position) # agente individual 
+
+    for g in ghosts:
+        g.draw()
+
+    
     pygame.display.flip()
     pygame.time.wait(10)
-
+clock = pygame.time.Clock()
+clock.tick(30)
 pygame.quit()
     
 
